@@ -34,7 +34,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; media-src 'self'; worker-src 'self' blob:; script-src 'self' 'unsafe-inline' https://acscdn.com https://*.acscdn.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' https: data:; connect-src 'self' https://open.er-api.com https://api.binance.com https://acscdn.com https://*.acscdn.com https://rapidadexchange.com; frame-src https://acscdn.com https://*.acscdn.com; frame-ancestors 'none'; form-action 'self'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests"
+          "value": "default-src 'self'; media-src 'self'; worker-src 'self' blob:; script-src 'self' 'unsafe-inline' https://n6wxm.com https://*.n6wxm.com https://acscdn.com https://*.acscdn.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' https: data:; connect-src 'self' https://open.er-api.com https://api.binance.com https://n6wxm.com https://*.n6wxm.com https://acscdn.com https://*.acscdn.com https://rapidadexchange.com; frame-src https://n6wxm.com https://*.n6wxm.com https://acscdn.com https://*.acscdn.com; frame-ancestors 'none'; form-action 'self'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests"
         }
       ]
     },
