@@ -28,6 +28,7 @@
             --bg-card: #111827;
             --primary: #00f2fe;
             --secondary: #4facfe;
+            --tiktok: #ff0050;
             --gold: #f59e0b;
             --success: #10b981;
             --danger: #ef4444;
@@ -363,6 +364,10 @@
                     <div class="input-group">
                         <label>أدخل الرابط أو النص هنا:</label>
                         <textarea id="qrInput" class="cyber-input" rows="4" placeholder="مثال: https://google.com"></textarea>
+                        <div id="qrError" role="alert" style="display: none; margin-top: 12px; padding: 12px 15px; border-radius: 10px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.45); color: var(--danger); font-weight: 600; font-size: 0.9rem;">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                            <span id="qrErrorMessage"></span>
+                        </div>
                     </div>
 
                     <div class="settings-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 25px;">
@@ -396,7 +401,7 @@
         </div>
     </main>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="/assets/vendor/qrcode.min.js"></script>
     <script>
         const qrInput = document.getElementById('qrInput');
         const qrSize = document.getElementById('qrSize');
@@ -404,50 +409,86 @@
         const resultArea = document.getElementById('resultArea');
         const qrcodeContainer = document.getElementById('qrcode');
         const downloadBtn = document.getElementById('downloadBtn');
+        const qrError = document.getElementById('qrError');
+        const qrErrorMessage = document.getElementById('qrErrorMessage');
 
-        let qrCode = null;
+        function showQrError(message) {
+            qrErrorMessage.textContent = message;
+            qrError.style.display = 'block';
+            resultArea.style.display = 'none';
+        }
+
+        function hideQrError() {
+            qrError.style.display = 'none';
+        }
+
+        qrInput.addEventListener('input', hideQrError);
+
+        // Draws the QR module matrix onto a canvas with a 4-module quiet zone
+        // baked in, so the downloaded PNG stays scannable outside the page too.
+        function drawQrModules(qr, requestedSize) {
+            const count = qr.modules.size;
+            const cells = qr.modules.data;
+            let cell = Math.floor(requestedSize / (count + 8));
+            if (cell < 1) cell = 1; // very dense content: render at natural size
+            const size = cell * (count + 8);
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, size, size);
+            ctx.fillStyle = '#000000';
+            for (let row = 0; row < count; row++) {
+                for (let col = 0; col < count; col++) {
+                    if (cells[row * count + col]) {
+                        ctx.fillRect(4 * cell + col * cell, 4 * cell + row * cell, cell, cell);
+                    }
+                }
+            }
+            if (size > requestedSize) {
+                canvas.style.width = requestedSize + 'px';
+                canvas.style.height = requestedSize + 'px';
+            }
+            return canvas;
+        }
 
         generateBtn.onclick = () => {
             const text = qrInput.value.trim();
             if (!text) {
-                alert('الرجاء إدخال نص أو رابط أولاً');
+                showQrError('الرجاء إدخال نص أو رابط أولاً');
+                return;
+            }
+            if (typeof QRCode === 'undefined' || typeof QRCode.create !== 'function') {
+                console.error('qrcode library failed to load');
+                showQrError('تعذر تحميل مكتبة توليد الرموز، حدّث الصفحة (Ctrl+F5) وحاول مرة أخرى');
                 return;
             }
 
-            // Clear previous QR code
-            qrcodeContainer.innerHTML = '';
-            
-            const size = parseInt(qrSize.value);
-            
-            qrCode = new QRCode(qrcodeContainer, {
-                text: text,
-                width: size,
-                height: size,
-                colorDark: "#000000",
-                colorLight: "#ffffff",
-                correctLevel: QRCode.CorrectLevel.H
-            });
+            try {
+                hideQrError();
+                // Clear previous QR code
+                qrcodeContainer.innerHTML = '';
 
-            resultArea.style.display = 'block';
+                const size = parseInt(qrSize.value, 10);
+                // Handles Arabic, emoji and any UTF-8 text natively.
+                const qr = QRCode.create(text, { errorCorrectionLevel: 'H' });
+                qrcodeContainer.appendChild(drawQrModules(qr, size));
+
+                resultArea.style.display = 'block';
+            } catch (err) {
+                console.error('QR generation failed:', err);
+                showQrError('تعذر توليد الرمز، جرّب نصاً أقصر أو أعد المحاولة');
+            }
         };
 
         downloadBtn.onclick = () => {
-            const img = qrcodeContainer.querySelector('img');
-            if (img) {
-                const link = document.createElement('a');
-                link.href = img.src;
-                link.download = 'nexus_qr_code.png';
-                link.click();
-            } else {
-                // Fallback for canvas
-                const canvas = qrcodeContainer.querySelector('canvas');
-                if (canvas) {
-                    const link = document.createElement('a');
-                    link.href = canvas.toDataURL("image/png");
-                    link.download = 'nexus_qr_code.png';
-                    link.click();
-                }
-            }
+            const canvas = qrcodeContainer.querySelector('canvas');
+            if (!canvas) return;
+            const link = document.createElement('a');
+            link.href = canvas.toDataURL('image/png');
+            link.download = 'nexus_qr_code.png';
+            link.click();
         };
     </script>
 </body>
