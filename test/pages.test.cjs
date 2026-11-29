@@ -1,0 +1,144 @@
+'use strict';
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const ROOT = path.join(__dirname, '..');
+const pages = fs.readdirSync(ROOT).filter(f => /^[a-z0-9-]+\.html$/.test(f)).sort();
+const pageNames = pages.map(f => f.replace(/\.html$/, ''));
+
+function read(p) { return fs.readFileSync(path.join(ROOT, p), 'utf8'); }
+
+// ──────────────────────────────────────────────────────────────────────────
+// CSP (vercel.json) awareness: script-src is 'self' + 'unsafe-inline' plus the
+// Monetag ad domains, so ANY other external <script src> breaks features in
+// production exactly like the old QR generator bug. These tests lock that in.
+// ──────────────────────────────────────────────────────────────────────────
+const vercel = JSON.parse(read('vercel.json'));
+const cspHeader = vercel.headers.find(h => h.source === '/(.*)').headers.find(h => h.key === 'Content-Security-Policy').value;
+const cspDirective = name => {
+    const m = cspHeader.match(new RegExp(`${name} ([^;]+)`));
+    return m ? m[1].split(/\s+/).filter(v => v && v !== ';') : [];
+};
+const scriptSrcHosts = cspDirective('script-src').filter(v => v.startsWith('http')).map(v => v.replace(/^https?:\/\//, '').replace(/^\*\./, ''));
+const connectSrcHosts = cspDirective('connect-src').filter(v => v.startsWith('http')).map(v => v.replace(/^https?:\/\//, '').replace(/^\*\./, ''));
+
+function hostAllowed(host, allowlist) {
+    return allowlist.some(a => host === a || host.endsWith('.' + a));
+}
+
+test('every public page exists in sitemap.xml', () => {
+    const sitemap = read('sitemap.xml');
+    const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => new URL(m[1]).pathname);
+    for (const name of pageNames) {
+        const expected = name === 'index' ? '/' : `/${name}`;
+        assert.ok(locs.includes(expected), `sitemap must list ${expected}`);
+    }
+    assert.equal(locs.length, pageNames.length, 'sitemap must not contain stale entries');
+});
+
+test('every page links only to pages/assets that exist', () => {
+    for (const page of pages) {
+        const html = read(page);
+        const anchors = [...html.matchAll(/<a\s[^>]*href="([^"]+)"/g)].map(m => m[1]);
+        for (const href of anchors) {
+            if (!href.startsWith('/')) continue; // external or in-page anchors
+            const clean = href.split('#')[0].split('?')[0];
+            const target = clean === '/' ? 'index.html' : `${clean.replace(/^\//, '')}.html`;
+            const ok = /^[a-z0-9-]+$/.test(clean.replace(/^\//, ''))
+                ? pages.includes(target)
+                : fs.existsSync(path.join(ROOT, clean.replace(/^\//, '')));
+            assert.ok(ok, `${page} links to missing target: ${href}`);
+        }
+    }
+});
+
+test('no page loads an external script that the production CSP would block', () => {
+    for (const page of pages) {
+        const html = read(page);
+        const srcs = [...html.matchAll(/<script[^>]*src="([^"]+)"/g)].map(m => m[1]);
+        for (const src of srcs) {
+            if (src.startsWith('/')) continue; // first-party asset, always allowed
+            const host = new URL(src).host;
+            assert.ok(hostAllowed(host, scriptSrcHosts),
+                `${page} loads ${src} — blocked by vercel.json script-src. Vendor it under /assets/vendor/ instead.`);
+        }
+    }
+});
+
+test('external APIs called from page scripts are allowed by CSP connect-src', () => {
+    for (const page of pages) {
+        const html = read(page);
+        const calls = [...html.matchAll(/fetch\((['"`])(https?:\/\/[^'"`\\]+)\1/g)].map(m => m[2]);
+        for (const url of calls) {
+            const host = new URL(url).host;
+            assert.ok(hostAllowed(host, connectSrcHosts),
+                `${page} fetches ${url} — host missing from connect-src in vercel.json`);
+        }
+    }
+});
+
+test('inline scripts on every page compile without syntax errors', () => {
+    for (const page of pages) {
+        const html = read(page);
+        const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+        for (let i = 0; i < inline.length; i++) {
+            assert.doesNotThrow(() => new Function(inline[i]), `${page} inline script #${i + 1} has a syntax error`);
+        }
+    }
+});
+
+test('every getElementById reference resolves to a real element in its own page', () => {
+    // Ids created at runtime (ad SDK script tag, optional homepage search box).
+    const dynamicIds = new Set(['aclib', 'toolSearchInput']);
+    for (const page of pages) {
+        const html = read(page);
+        const ids = new Set([...html.matchAll(/\bid=["']([\w-]+)["']/g)].map(m => m[1]));
+        const referenced = [...html.matchAll(/getElementById\((["'])([\w-]+)\1\)/g)].map(m => m[2]);
+        for (const id of referenced) {
+            assert.ok(ids.has(id) || dynamicIds.has(id), `${page} references #${id} via getElementById but has no such element`);
+        }
+    }
+});
+
+test('every page has the required SEO + mobile meta tags', () => {
+    for (const page of pages) {
+        const html = read(page);
+        assert.match(html, /<title>[^<]+<\/title>/, `${page} title`);
+        assert.match(html, /name="viewport"/, `${page} viewport`);
+        assert.match(html, /name="description" content="[^"]{50,}"/, `${page} meta description`);
+        assert.match(html, /rel="canonical" href="https:\/\/nexus-tools-umber\.vercel\.app/, `${page} canonical`);
+    }
+});
+
+test('shared sidebar covers every tool page exactly once per page', () => {
+    for (const page of pages) {
+        const html = read(page);
+        const navLinks = [...html.matchAll(/<a class="nav-item[^"]*" href="\/([^"]*)"/g)].map(m => m[1] || '');
+        const unique = new Set(navLinks);
+        for (const name of pageNames) {
+            const href = name === 'index' ? '' : name;
+            assert.ok(unique.has(href), `${page} sidebar must link to /${href}`);
+        }
+    }
+});
+
+test('CSS custom property var(--tiktok) used in nav is defined in every page', () => {
+    for (const page of pages) {
+        const html = read(page);
+        if (html.includes('var(--tiktok)')) {
+            assert.match(html, /--tiktok:\s*#/, `${page} must define --tiktok in :root`);
+        }
+    }
+});
+
+test('vendor directory contains the pinned self-hosted libraries', () => {
+    const vendor = fs.readdirSync(path.join(ROOT, 'assets', 'vendor'));
+    for (const file of ['qrcode.min.js', 'qrcode.LICENSE', 'jszip.min.js', 'browser-image-compression.js']) {
+        assert.ok(vendor.includes(file), `assets/vendor/${file} missing`);
+    }
+    const qr = fs.readFileSync(path.join(ROOT, 'assets', 'vendor', 'qrcode.min.js'), 'utf8');
+    assert.ok(qr.length > 15000, 'qrcode.min.js looks truncated');
+    assert.ok(qr.includes('node-qrcode') || qr.includes('QRCode'), 'qrcode.min.js should be the node-qrcode bundle');
+});

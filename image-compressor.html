@@ -14,11 +14,12 @@
     <meta property="og:url" content="https://nexus-tools-umber.vercel.app/image-compressor">
     <meta property="og:title" content="ضغط الصور المتعددة وتقليل الحجم أونلاين مجاناً | NEXUS ULTRA">
     <meta property="og:description" content="أداة احترافية لتقليل حجم الصور دفعة واحدة مع الحفاظ على الجودة العالية.">
-    <meta property="og:image" content="https://nexus-tools-umber.vercel.app/favicon.ico">
+    <meta property="og:image" content="https://nexus-tools-umber.vercel.app/assets/logo-512.png">
     <meta property="og:site_name" content="NEXUS ULTRA">
     <meta property="og:locale" content="ar_AR">
 
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%2305070a'/%3E%3Ctext x='50' y='68' font-size='60' text-anchor='middle' fill='%2300f2fe'%3EI%3C/text%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" href="/assets/logo-192.png">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Orbitron:wght@600;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
@@ -28,6 +29,7 @@
             --bg-card: #111827;
             --primary: #00f2fe;
             --secondary: #4facfe;
+            --tiktok: #ff0050;
             --gold: #f59e0b;
             --success: #10b981;
             --danger: #ef4444;
@@ -431,8 +433,8 @@
         </div>
     </main>
 
-    <script src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/dist/browser-image-compression.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="/assets/vendor/browser-image-compression.js"></script>
+    <script src="/assets/vendor/jszip.min.js"></script>
     <script>
         const dropZone = document.getElementById('dropZone');
         const fileInput = document.getElementById('fileInput');

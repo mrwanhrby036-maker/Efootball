@@ -4,6 +4,10 @@
   "description": "Cyberpunk Toolkit with Vercel Serverless Functions",
   "private": true,
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test \"test/*.test.cjs\""
+  },
+  "devDependencies": {
+    "jsqr": "^1.4.0"
   }
 }
