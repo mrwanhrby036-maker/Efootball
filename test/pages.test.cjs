@@ -133,6 +133,36 @@ test('CSS custom property var(--tiktok) used in nav is defined in every page', (
     }
 });
 
+test('every page uses the real logo favicon, webmanifest and theme-color', () => {
+    for (const page of pages) {
+        const html = read(page);
+        assert.match(html, /<link rel="icon" type="image\/png" sizes="192x192" href="\/assets\/logo-192\.png">/,
+            `${page} must use the logo PNG as favicon`);
+        assert.match(html, /<link rel="manifest" href="\/site\.webmanifest">/, `${page} must link site.webmanifest`);
+        assert.match(html, /<meta name="theme-color" content="#05070a">/, `${page} must set theme-color`);
+        assert.doesNotMatch(html, /rel="icon" href="data:image\/svg\+xml/,
+            `${page} must not keep the old per-page SVG letter favicon`);
+        assert.match(html, /<link rel="apple-touch-icon" href="\/assets\/logo-192\.png">/, `${page} apple-touch-icon`);
+    }
+});
+
+test('site.webmanifest is valid PWA metadata pointing at the logo icons', () => {
+    const manifest = JSON.parse(read('site.webmanifest'));
+    assert.equal(manifest.name.length > 10, true);
+    assert.equal(manifest.short_name, 'NEXUS');
+    assert.equal(manifest.start_url, '/');
+    assert.equal(manifest.display, 'standalone');
+    const sizes = manifest.icons.map(i => i.sizes);
+    for (const required of ['192x192', '512x512']) {
+        assert.ok(sizes.includes(required), `manifest icons must include ${required}`);
+    }
+    for (const icon of manifest.icons) {
+        assert.match(icon.src, /^\/assets\/logo-(192|512)\.png$/, 'icons must point at the committed logo files');
+    }
+    assert.ok(fs.existsSync(path.join(ROOT, 'assets', 'logo-192.png')), 'logo-192.png must exist');
+    assert.ok(fs.existsSync(path.join(ROOT, 'assets', 'logo-512.png')), 'logo-512.png must exist');
+});
+
 test('vendor directory contains the pinned self-hosted libraries', () => {
     const vendor = fs.readdirSync(path.join(ROOT, 'assets', 'vendor'));
     for (const file of ['qrcode.min.js', 'qrcode.LICENSE', 'jszip.min.js', 'browser-image-compression.js']) {
