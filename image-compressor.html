@@ -655,5 +655,14 @@
             link.click();
         };
     </script>
+    <script>
+        // PWA installability: register the pass-through service worker.
+        // Failures are non-fatal (private modes, unsupported browsers...).
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function () {
+                navigator.serviceWorker.register('/sw.js').catch(function () {});
+            });
+        }
+    </script>
 </body>
 </html>
