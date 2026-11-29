@@ -8,6 +8,16 @@
     <meta name="keywords" content="ضغط الصور, تقليل حجم الصور, تصغير الصور دفعة واحدة, image compressor, batch image compression">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://nexus-tools-umber.vercel.app/image-compressor">
+    <!-- Ad speed hints: warm up provider connections before the SDK loads -->
+    <link rel="preconnect" href="https://acscdn.com">
+    <link rel="dns-prefetch" href="https://acscdn.com">
+    <link rel="preconnect" href="https://my.rtmark.net">
+    <link rel="dns-prefetch" href="https://my.rtmark.net">
+    <link rel="preconnect" href="https://ldrws.com">
+    <link rel="dns-prefetch" href="https://ldrws.com">
+    <link rel="preconnect" href="https://usrpubtrck.com">
+    <link rel="dns-prefetch" href="https://usrpubtrck.com">
+    <link rel="preload" as="script" href="https://acscdn.com/script/aclib.js">
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website">
@@ -157,6 +167,34 @@
             top: 0;
             z-index: 90;
         }
+
+.ad-banner {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    margin-bottom: 25px;
+}
+
+.ad-banner-label {
+    display: block;
+    margin-bottom: 6px;
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 0.7rem;
+}
+
+.ad-banner-slot {
+    position: relative;
+    isolation: isolate;
+    contain: layout paint;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    min-height: 90px;
+    overflow-x: auto;
+    direction: ltr;
+}
 
         .workspace {
             padding: 30px;
@@ -380,6 +418,52 @@
         </header>
 
         <div class="workspace">
+            <!-- Fixed banner placement; the provider supplies the actual creative. -->
+            <aside class="ad-banner" aria-label="إعلان">
+                <span class="ad-banner-label">إعلان</span>
+                <div id="nexus-banner" class="ad-banner-slot">
+                    <script data-banner-loader>
+                        (function () {
+                            'use strict';
+
+                            var slot = document.getElementById('nexus-banner');
+                            if (!slot || document.getElementById('aclib')) return;
+
+                            var sdk = document.createElement('script');
+                            sdk.id = 'aclib';
+                            sdk.type = 'text/javascript';
+                            sdk.src = 'https://acscdn.com/script/aclib.js';
+                            sdk.async = true;
+                            var requested = false;
+                            sdk.onload = function () {
+                                if (requested) return;
+                                if (!window.aclib || typeof window.aclib.runBanner !== 'function') {
+                                    slot.dataset.adState = 'unavailable';
+                                    console.warn('Banner: provider API is unavailable.');
+                                    return;
+                                }
+                                requested = true;
+                                slot.dataset.adState = 'requested';
+                                try {
+                                    window.aclib.runBanner({
+                                        zoneId: '12477534',
+                                        renderIn: '#nexus-banner'
+                                    });
+                                } catch (error) {
+                                    slot.dataset.adState = 'unavailable';
+                                    console.warn('Banner: initialization failed.');
+                                }
+                            };
+                            sdk.onerror = function () {
+                                slot.dataset.adState = 'unavailable';
+                                console.warn('Banner: SDK failed to load or was blocked.');
+                            };
+                            document.head.appendChild(sdk);
+                        }());
+                    </script>
+                </div>
+            </aside>
+
             <div class="tool-panel">
                 <div class="panel-header">
                     <div class="panel-title">
