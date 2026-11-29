@@ -6,7 +6,7 @@ const url = require('url');
 const PORT = process.env.PORT || 3000;
 const ROOT = fs.realpathSync(__dirname);
 const PUBLIC_PAGES = new Set(fs.readdirSync(ROOT).filter(name => /^[a-z0-9-]+\.html$/.test(name)));
-const PUBLIC_FILES = new Set(['ads.txt', 'sitemap.xml', 'robots.txt', 'favicon.ico']);
+const PUBLIC_FILES = new Set(['ads.txt', 'sitemap.xml', 'robots.txt', 'favicon.ico', 'site.webmanifest']);
 const ASSET_EXTENSIONS = new Set(['.css', '.js', '.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg', '.ico', '.mp4', '.woff', '.woff2']);
 
 const MIME_TYPES = {
@@ -23,6 +23,7 @@ const MIME_TYPES = {
     '.svg': 'image/svg+xml',
     '.mp4': 'video/mp4',
     '.ico': 'image/x-icon',
+    '.webmanifest': 'application/manifest+json',
     '.woff': 'font/woff',
     '.woff2': 'font/woff2'
 };

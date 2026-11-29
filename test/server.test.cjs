@@ -66,6 +66,19 @@ test('vendored assets are served from /assets/vendor/', async () => {
     assert.ok(res.body.length > 15000);
 });
 
+test('favicon.ico and site.webmanifest are served from the root', async () => {
+    const ico = await request('/favicon.ico');
+    assert.equal(ico.code, 200);
+    assert.match(ico.headers['content-type'], /image\/x-icon/);
+    assert.ok(ico.body.length > 5000, 'favicon.ico must be the real multi-size logo, not a stub');
+    const manifest = await request('/site.webmanifest');
+    assert.equal(manifest.code, 200);
+    assert.match(manifest.headers['content-type'], /application\/manifest\+json/);
+    const parsed = JSON.parse(manifest.body);
+    assert.equal(parsed.short_name, 'NEXUS');
+    assert.ok(parsed.icons.some(i => i.src === '/assets/logo-512.png'));
+});
+
 test('static assets: ads.txt, sitemap.xml, robots.txt and the intro video', async () => {
     assert.equal((await request('/ads.txt')).code, 200);
     assert.equal((await request('/sitemap.xml')).code, 200);
