@@ -164,10 +164,30 @@ test('every page warms up the ad provider connections before the SDK loads', () 
     }
 });
 
+test('every page registers the pass-through service worker for installability', () => {
+    for (const page of pages) {
+        const html = read(page);
+        assert.match(html, /if \('serviceWorker' in navigator\)/, `${page} must feature-check serviceWorker`);
+        assert.match(html, /navigator\.serviceWorker\.register\('\/sw\.js'\)/, `${page} must register /sw.js`);
+        // Registration must sit before </body> so it ships with the page.
+        assert.ok(html.indexOf('serviceWorker.register') < html.indexOf('</body>'),
+            `${page} SW registration must be inside the body`);
+    }
+});
+
+test('sw.js is a deliberate pass-through worker (installable, cache-free)', () => {
+    const sw = read('sw.js').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''); // strip comments
+    assert.match(sw, /addEventListener\('install'/, 'sw.js must have an install handler');
+    assert.match(sw, /addEventListener\('activate'/, 'sw.js must have an activate handler');
+    assert.match(sw, /addEventListener\('fetch'/, 'sw.js must expose a fetch handler (browser install requirement)');
+    assert.doesNotMatch(sw, /respondWith|caches\.open|cacheStorage/, 'pass-through worker must not cache or intercept responses');
+});
+
 test('site.webmanifest is valid PWA metadata pointing at the logo icons', () => {
     const manifest = JSON.parse(read('site.webmanifest'));
     assert.equal(manifest.name.length > 10, true);
     assert.equal(manifest.short_name, 'NEXUS');
+    assert.equal(manifest.id, '/', 'manifest must pin a stable app id');
     assert.equal(manifest.start_url, '/');
     assert.equal(manifest.display, 'standalone');
     const sizes = manifest.icons.map(i => i.sizes);

@@ -77,6 +77,10 @@ test('favicon.ico and site.webmanifest are served from the root', async () => {
     const parsed = JSON.parse(manifest.body);
     assert.equal(parsed.short_name, 'NEXUS');
     assert.ok(parsed.icons.some(i => i.src === '/assets/logo-512.png'));
+    const sw = await request('/sw.js');
+    assert.equal(sw.code, 200, 'sw.js must be served at the root scope');
+    assert.match(sw.headers['content-type'], /application\/javascript/);
+    assert.match(sw.body, /addEventListener\('fetch'/);
 });
 
 test('static assets: ads.txt, sitemap.xml, robots.txt and the intro video', async () => {
