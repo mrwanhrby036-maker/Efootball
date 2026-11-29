@@ -146,6 +146,24 @@ test('every page uses the real logo favicon, webmanifest and theme-color', () =>
     }
 });
 
+test('every page warms up the ad provider connections before the SDK loads', () => {
+    const requiredPreconnects = ['https://acscdn.com', 'https://my.rtmark.net', 'https://ldrws.com', 'https://usrpubtrck.com'];
+    for (const page of pages) {
+        const html = read(page);
+        for (const host of requiredPreconnects) {
+            assert.match(html, new RegExp(`<link rel="preconnect" href="${host.replace(/\./g, '\\.')}">`),
+                `${page} must preconnect to ${host}`);
+        }
+        // The preloaded script URL must be the exact URL the page's own loader
+        // injects, otherwise the preload is wasted (double download).
+        const preload = html.match(/<link rel="preload" as="script" href="([^"]+)">/);
+        assert.ok(preload, `${page} must preload the ad SDK script`);
+        const loaderSdk = html.match(/sdk\.src\s*=\s*'([^']+)'/);
+        assert.ok(loaderSdk, `${page} banner loader SDK URL not found`);
+        assert.equal(preload[1], loaderSdk[1], `${page} preload href must match the loader's sdk.src exactly`);
+    }
+});
+
 test('site.webmanifest is valid PWA metadata pointing at the logo icons', () => {
     const manifest = JSON.parse(read('site.webmanifest'));
     assert.equal(manifest.name.length > 10, true);
